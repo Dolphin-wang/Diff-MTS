@@ -41,8 +41,8 @@ def train(config, model, train_iter, dev_iter, test_iter=None):
                 wandb.log({"Reg_train_Loss":train_loss, "Reg_test_Loss":test_loss})
                 train_loss = 0  
                               
-                if test_loss < best_loss and epoch > 5:
-                    best_loss = test_loss
+                if dev_loss < best_loss and epoch > 5:
+                    best_loss = dev_loss
                     best_epoch = epoch
                     best_test_loss,best_score = test_loss, score_total 
                     torch.save(model, config.save_path)
