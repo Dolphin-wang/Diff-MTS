@@ -1,0 +1,7 @@
+-r requirements.txt
+opt_einsum==3.3.0
+PyYAML>=6.0.2
+pytorch-lightning==2.2.0.post0
+torchmetrics==1.4.3
+# Lightning 2.2 imports pkg_resources.
+setuptools<81

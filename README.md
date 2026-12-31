@@ -9,18 +9,41 @@ Diff-MTS is a novel diffusion-based AIGC model tailored for industrial multivari
 
 ## Usage
 
-1. Clone this repository:
-   ```bash
-   git clone https://github.com/your-username/diff-mts.git
-   cd diff-mts
-2. Install 
-    ```bash
-    pip install -r requirements.txt
-3. Training the Model
-    Train the Diff-MTS model using the following command: 
-    ```bash
-    python MainCondition.py --epoch 50 --dataset FD001 --lr 2e-3 --state all --model_name DiffUnet --T 500 --window_size 48 --sample_type ddpm --input_size 14
-    ```
+Run the commands below from the repository root. The four C-MAPSS subsets
+are included in `data/`. Use a Python 3.10 environment and install a PyTorch
+build that supports your CPU or GPU before installing the other dependencies.
+
+```bash
+git clone https://github.com/Dolphin-wang/Diff-MTS.git
+cd Diff-MTS
+python -m pip install -r requirements.txt
+python -m unittest discover -v
+```
+
+### Train, sample and evaluate
+
+```bash
+python MainCondition.py --epoch 50 --dataset FD001 --lr 2e-3 --state all --model_name DiffUnet --T 500 --window_size 48 --sample_type ddpm --input_size 14
+```
+
+The run saves the diffusion checkpoint under `weights/` and the generated
+windows under `weights/syn_data/`. W&B logs stay offline. Use `--state sample`
+with an existing checkpoint or `--state eval` with an existing sample archive.
+Match the dataset, model, window size and sampling settings to the run.
+Back up previous outputs before repeating a run with the same filenames.
+
+The existing checkpoint rules start at zero-based epoch 6. Use at least
+7 training epochs and 7 regression epochs. The regressor trains on 80% of
+the generated windows and selects checkpoints on the remaining 20%.
+The main pipeline reports RMSE and score on the real test windows.
+
+### Optional components
+
+- For SSSD, install `python -m pip install -r requirements-sssd.txt`.
+- The standalone CSDI module expects four-dimensional inputs and conditioning
+  tensors. It does not implement the three-dimensional DiffUnet training interface.
+- The legacy CSV loaders in `data/data_process.py` require separately prepared
+  normalized CSV files. The main pipeline reads the bundled text files directly.
 
 ## Citation
 If you find this code helpful, please cite our paper:

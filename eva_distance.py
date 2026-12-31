@@ -38,10 +38,20 @@ def cal_dist_fd(original_data, pred_data):
     return dist
 
 if __name__ == '__main__':
-    args.dataset = 'FD003'
-    loaded_data = np.load('./weights/syn_data/'+ args.dataset +'.npz')
-    pred_data = np.transpose(loaded_data['data'], (0,2,1)) 
-    datasets = CMAPSSDataset.CMAPSSDataset(fd_number=args.dataset, sequence_length=48,deleted_engine=[1000])
+    import sys
+    from utils import evaluation_archive
+
+    if not any(arg == "--dataset" or arg.startswith("--dataset=") for arg in sys.argv[1:]):
+        args.dataset = "FD003"
+    legacy_name = f"{args.dataset}.npz"
+    archive = evaluation_archive(args, legacy_name)
+    with np.load(archive) as generated:
+        pred_data = generated["data"]
+    if archive.name == legacy_name:
+        pred_data = np.transpose(pred_data, (0, 2, 1))
+    datasets = CMAPSSDataset.CMAPSSDataset(
+        fd_number=args.dataset, sequence_length=args.window_size, deleted_engine=[1000]
+    )
     train_data = datasets.get_train_data()
     train_data = datasets.get_feature_slice(train_data).numpy()
     

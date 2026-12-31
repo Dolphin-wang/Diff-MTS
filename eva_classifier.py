@@ -103,13 +103,20 @@ def discrimative_score_metrics(config, ori_data, generated_data):
     test_acc = train(config, model, train_iter, dev_iter, test_iter)  
     return test_acc
 
-if __name__ == '__main__':
-    wandb.init()
-    args.dataset = 'FD001'
+
+if __name__ == "__main__":
+    from utils import evaluation_archive
+
     args.lr = 2e-4
-    loaded_data = np.load('./weights/syn_data/syn_'+ args.dataset+'_'+ args.model_name +'.npz')
-    datasets = CMAPSSDataset.CMAPSSDataset(fd_number=args.dataset, sequence_length=48,deleted_engine=[1000])
-    train_data = datasets.get_train_data()
-    train_data,train_label = datasets.get_feature_slice(train_data), datasets.get_label_slice(train_data)
-    
-    discrimative_score_metrics(args, {'data':train_data,'label':train_label}, loaded_data)
+    legacy_name = f"syn_{args.dataset}_{args.model_name}.npz"
+    archive = evaluation_archive(args, legacy_name)
+    datasets = CMAPSSDataset.CMAPSSDataset(
+        fd_number=args.dataset, sequence_length=args.window_size, deleted_engine=[1000]
+    )
+    data = datasets.get_train_data()
+    original = {
+        "data": datasets.get_feature_slice(data),
+        "label": datasets.get_label_slice(data),
+    }
+    with np.load(archive) as generated, wandb.init(mode="offline"):
+        discrimative_score_metrics(args, original, generated)

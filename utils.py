@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import os 
 import pickle as pkl
@@ -115,3 +117,14 @@ def wandb_record(loss, score, acc):
     wandb.run.summary["eva_rmse_std"] = np.std(np.array(loss))
     wandb.run.summary["eva_score_std"] = np.std(np.array(score))
     wandb.run.summary["eva_acc_std"] = np.std(np.array(acc))
+
+def evaluation_archive(config, legacy_name):
+    """Keep existing standalone archives usable alongside MainCondition outputs."""
+    directory = Path("weights") / "syn_data"
+    legacy = directory / legacy_name
+    if legacy.is_file():
+        return legacy
+    return directory / (
+        f"syn_{config.dataset}_{config.model_name}_"
+        f"{config.window_size}{config.sample_type}.npz"
+    )
