@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from sklearn.preprocessing import StandardScaler,MinMaxScaler
@@ -33,7 +35,10 @@ class CMAPSSDataset():
         # self.feature_columns=sensor_columns  # 21 sensors
         
         # read train_FD00x
-        data = pd.read_csv("data\\train_" + fd_number + ".txt", delimiter="\s+", header=None)
+        data_dir = Path(__file__).resolve().parent
+        data = pd.read_csv(
+            data_dir / f"train_{fd_number}.txt", sep=r"\s+", header=None
+        )
         data.columns = columns
         self.engine_size = max(data['id'])
 
@@ -56,9 +61,13 @@ class CMAPSSDataset():
         self.train_data = join_data.reindex(columns=data.columns)
         
         # Read the test dataset by the RUL_FD00x.txt file.
-        test_data = pd.read_csv("data\\test_" + fd_number + ".txt", delimiter="\s+", header=None)
+        test_data = pd.read_csv(
+            data_dir / f"test_{fd_number}.txt", sep=r"\s+", header=None
+        )
         test_data.columns = columns
-        truth_data = pd.read_csv("data\\RUL_" + fd_number + ".txt", delimiter="\s+", header=None)
+        truth_data = pd.read_csv(
+            data_dir / f"RUL_{fd_number}.txt", sep=r"\s+", header=None
+        )
         truth_data.columns = ['truth']
         truth_data['id'] = truth_data.index + 1
         
@@ -182,7 +191,10 @@ if __name__ == "__main__":
         FD_feature_columns=['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15', 's16', 's17', 's18', 's20', 's21']
 
 
-    datasets = CMAPSSDataset(fd_number=FD, batch_size=batch_size, sequence_length=sequence_length,deleted_engine=[1000],feature_columns = FD_feature_columns)#deleted_engine=[5,17,31,41,46,55,69,73,82,95]
+    datasets = CMAPSSDataset(
+        fd_number=f"FD{int(FD):03d}", sequence_length=sequence_length,
+        deleted_engine=[1000], feature_columns=FD_feature_columns,
+    )
     
     
     train_data = datasets.get_train_data()

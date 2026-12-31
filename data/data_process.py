@@ -27,7 +27,7 @@ def gen_test(id_df, seq_length, seq_cols, mask_value=0):
     df_mask = pd.DataFrame(np.zeros((seq_length-1,id_df.shape[1])),columns=id_df.columns)
     df_mask[:] = mask_value
     
-    id_df = df_mask.append(id_df,ignore_index=True)
+    id_df = pd.concat([df_mask, id_df], ignore_index=True)
     
     data_array = id_df[seq_cols].values
     num_elements = data_array.shape[0]
@@ -61,7 +61,7 @@ def test_data_load(dataset='FD001',sequence_length=50):
                             for unit in df_test['UnitNumber'].unique()))
     print(y_train.shape)
 
-    y_true = pd.read_csv('./data/RUL_'+dataset+'.txt',delim_whitespace=True,names=["RUL"])
+    y_true = pd.read_csv('./data/RUL_'+dataset+'.txt',sep=r"\s+",names=["RUL"])
     y_test = y_true.RUL.values
     print(y_test.shape)
     return torch.tensor(y_train).float(),torch.tensor(y_test).float().unsqueeze(-1)
