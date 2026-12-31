@@ -42,12 +42,35 @@ def mmd_fn(real, fake, gamma=1):
     real = real.reshape(Br, -1)
     fake = fake.reshape(Bf, -1)
 
-    Krr = (-gamma * torch.cdist(real, real).pow(2)).exp().sum() - Br
-    Krf = (-gamma * torch.cdist(real, fake).pow(2)).exp().sum()
-    Kff = (-gamma * torch.cdist(fake, fake).pow(2)).exp().sum() - Bf
+    log_rr = -gamma * torch.cdist(real, real).pow(2)
+    log_rf = -gamma * torch.cdist(real, fake).pow(2)
+    log_ff = -gamma * torch.cdist(fake, fake).pow(2)
 
-    output = -((1/(Br*(Br-1)))*Krr - (2/(Br*Bf))*Krf + (1/(Bf*(Bf-1)))*Kff).abs().log()
-    return output
+    def estimate(rr, rf, ff):
+        return (
+            (1 / (Br * (Br - 1))) * rr
+            - (2 / (Br * Bf)) * rf
+            + (1 / (Bf * (Bf - 1))) * ff
+        )
+
+    mmd = estimate(
+        log_rr.exp().sum() - Br, log_rf.exp().sum(), log_ff.exp().sum() - Bf
+    )
+    if mmd != 0:
+        return -mmd.abs().log()
+
+    # Tiny off-diagonal kernels can disappear when subtracting the diagonal.
+    # Factor out the largest remaining kernel before taking the logarithm.
+    log_rr = log_rr.masked_fill(torch.eye(Br, device=real.device, dtype=torch.bool), -torch.inf)
+    log_ff = log_ff.masked_fill(torch.eye(Bf, device=fake.device, dtype=torch.bool), -torch.inf)
+    shift = torch.stack((log_rr.max(), log_rf.max(), log_ff.max())).max().detach()
+    scaled = estimate(
+        (log_rr - shift).exp().sum(),
+        (log_rf - shift).exp().sum(),
+        (log_ff - shift).exp().sum(),
+    )
+    return -(scaled.abs().log() + shift)
+
 
 def extract(v, t, x_shape):
     """
